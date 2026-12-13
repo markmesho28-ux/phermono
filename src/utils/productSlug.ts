@@ -21,5 +21,5 @@ export function getProductSlug(product: Product, products: Product[] = []): stri
 
 export function getProductShareUrl(product: Product, products: Product[] = []): string {
   const slug = getProductSlug(product, products);
-  return `${window.location.origin}/?product=${encodeURIComponent(slug)}`;
+  return `${window.location.origin}/?product=${slug}`;
 }

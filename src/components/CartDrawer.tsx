@@ -451,7 +451,6 @@ export function QuickViewModal({ product, onClose, onAddToCart, onWishlist, isWi
       try {
         await navigator.share({
           title: product.name,
-          text: `Check out ${product.name} on PherMono`,
           url: shareUrl,
         });
         return;
