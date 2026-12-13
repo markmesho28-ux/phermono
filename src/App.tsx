@@ -16,9 +16,17 @@ import { formatOrderDate, getOrderDisplayId } from "./utils/orderDate";
 import { getOrderDisplayItemPrice, getOrderDisplayMeta } from "./utils/orderPrice";
 import supabase from "./lib/supabase";
 import type { CartItem, OrderInput, Product } from "./types";
+import { createProductSlug, getProductSlug } from "./utils/productSlug";
 
 function AssistantPage({ products, catalogLoading, catalogError, sidebarOpen = false }: { products: Product[]; catalogLoading?: boolean; catalogError?: string | null; sidebarOpen?: boolean }) {
   return <ChatWidget products={products} catalogLoading={catalogLoading} catalogError={catalogError} mode="page" sidebarOpen={sidebarOpen} />;
+}
+
+function removeProductQueryParameter() {
+  const url = new URL(window.location.href);
+  if (!url.searchParams.has('product')) return;
+  url.searchParams.delete('product');
+  window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
 }
 
 interface ToastProps {
@@ -520,6 +528,9 @@ export default function App(){
   const [authDefaultMode, setAuthDefaultMode] = useState<'signin' | 'signup'>('signup');
   const [authIntent, setAuthIntent] = useState<string | null>(null);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+  const initialProductParamRef = useRef<string | null>(
+    new URLSearchParams(window.location.search).get('product')
+  );
   const [wishlist, setWishlist] = useState<Product[]>(() => getInitialWishlist(getWishlistStorageKey()));
   const [toast, setToast] = useState<ToastProps>({ message: '', visible: false });
   const [isAddCategoryModalOpen, setIsAddCategoryModalOpen] = useState(false);
@@ -584,6 +595,46 @@ export default function App(){
   }, [resetTransientOverlays]);
 
   const { products, actions, catalogLoading, catalogError } = useData();
+
+  const closeQuickView = useCallback(() => {
+    setQuickViewProduct(null);
+    removeProductQueryParameter();
+  }, []);
+
+  const hasHandledInitialDeepLink = useRef(false);
+
+  useEffect(() => {
+    if (hasHandledInitialDeepLink.current || products.length === 0) return;
+
+    const rawParam = initialProductParamRef.current;
+    if (!rawParam) {
+      hasHandledInitialDeepLink.current = true;
+      return;
+    }
+
+    let productParam = rawParam;
+    try {
+      productParam = decodeURIComponent(rawParam);
+    } catch (_) {
+      // URLSearchParams already provides a decoded value for normal shared links.
+    }
+
+    const normalizedSlug = createProductSlug(productParam);
+    const slugMatch = products.find((product) => {
+      const sharedSlug = getProductSlug(product, products);
+      return sharedSlug === normalizedSlug || createProductSlug(product.name) === normalizedSlug;
+    });
+    const idMatch = /^\d+$/.test(productParam)
+      ? products.find((product) => String(product.id) === productParam)
+      : undefined;
+
+    const matchedProduct = slugMatch || idMatch;
+    if (matchedProduct) {
+      hasHandledInitialDeepLink.current = true;
+      setQuickViewProduct(matchedProduct);
+    }
+  }, [products]);
+
   const { user } = useAuth();
   const [sessionUserId, setSessionUserId] = useState<string | null>(null);
   const visibleWishlist = user?.role === 'admin' ? wishlist : wishlist.filter((product) => !product.isHidden);
@@ -1093,7 +1144,7 @@ export default function App(){
       />
 
       {quickViewProduct && (
-        <QuickViewModal product={quickViewProduct} onClose={()=>setQuickViewProduct(null)} onAddToCart={handleAddToCart} onWishlist={handleWishlist} isWishlisted={quickViewProduct ? wishlistLookup.has(quickViewProduct.id) : false} />
+        <QuickViewModal product={quickViewProduct} onClose={closeQuickView} onAddToCart={handleAddToCart} onWishlist={handleWishlist} isWishlisted={quickViewProduct ? wishlistLookup.has(quickViewProduct.id) : false} products={products} onNotify={showToast} />
       )}
 
       {/* Profile and Wishlist are now dedicated full-page views handled by `activeCategory` */}

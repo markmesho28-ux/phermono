@@ -103,6 +103,31 @@ describe('App overlay interactions', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('opens the quick view for an incoming product slug once products load', async () => {
+    window.history.replaceState({}, '', '/?product=test-product');
+    (useData as jest.Mock).mockReturnValue({
+      products: [
+        { id: 42, name: 'Test Product', brand: 'Brand', category: 'skincare', rating: 4.5, reviews: 10, image: 'x', description: 'desc' },
+      ],
+      categories: [],
+      actions: { refreshCatalog: jest.fn(), deleteCategory: jest.fn(), addCategory: jest.fn(), updateCategory: jest.fn() },
+      orders: [],
+      siteSettings: { promo_banner_text: '' },
+      updateSiteSettings: jest.fn().mockResolvedValue(undefined),
+    });
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Test Product')).toBeInTheDocument();
+    });
+    expect(window.location.search).toBe('?product=test-product');
+
+    fireEvent.click(screen.getByLabelText('Close quick view'));
+    expect(window.location.search).toBe('');
+    expect(screen.queryByText('Test Product')).not.toBeInTheDocument();
+  });
+
   it('opens guest auth entry points in sign up mode by default', () => {
     render(<App />);
 

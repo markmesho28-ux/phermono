@@ -437,12 +437,12 @@ export default function Header({
                   className={`header-assistant-btn relative inline-flex shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full bg-gradient-to-b from-[#28282a] via-[#1d1d20] to-[#111111] px-1.5 py-2 text-[7.5px] font-bold tracking-wide text-white border border-brand-gold/55 shadow-[0_2px_10px_rgba(245,166,35,0.15)] hover:border-brand-gold hover:shadow-[0_4px_20px_rgba(245,166,35,0.3)] hover:-translate-y-0.5 active:translate-y-0 active:scale-95 active:border-brand-gold active:shadow-[0_0_14px_rgba(245,166,35,0.45)] focus:outline-none focus:ring-2 focus:ring-brand-gold/40 transition-all duration-200 cursor-pointer touch-target sm:gap-1.5 sm:px-2 sm:py-2.5 sm:text-[8.5px] md:px-4 md:py-2 md:text-[10px] min-w-0 ${
                     activeCategory === "assistant" ? "active border-brand-gold ring-1 ring-brand-gold/70 shadow-[0_0_16px_rgba(245,166,35,0.4)]" : ""
                   }`}
-                  aria-label="Your Assistant"
+                  aria-label="Mimi"
                   data-active={activeCategory === "assistant"}
                 >
                   <Bot size={11} className="text-brand-gold drop-shadow-[0_1px_3px_rgba(245,166,35,0.6)] group-hover:scale-110 transition-all duration-200 shrink-0 sm:size-[12px] md:size-[13px]" />
                   <span className="pointer-events-none tracking-[0.14em] uppercase text-[7.5px] sm:text-[8.5px] md:text-[10px]">
-                    <span className="hidden lg:inline">Your </span>Assistant
+                    Mimi
                   </span>
                 </button>
               </div>

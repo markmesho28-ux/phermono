@@ -9,11 +9,13 @@ import {
   ShieldCheck,
   ArrowRight,
   MapPin,
+  Share2,
 } from "lucide-react";
 
 import { getCartPromoDiscount, getFreeShippingFee } from "../contexts/DataContext";
 import { useData } from "../contexts/DataContext";
 import type { AuthUser, CartItem, OrderInput, Product } from "../types";
+import { getProductShareUrl } from "../utils/productSlug";
 
 interface CartDrawerProps {
   isOpen: boolean;
@@ -40,6 +42,8 @@ interface QuickViewModalProps {
   onAddToCart: (product: Product) => void;
   onWishlist: (product: Product) => void;
   isWishlisted: boolean;
+  products?: Product[];
+  onNotify?: (message: string) => void;
 }
 
 // ─── SLIDE-OVER LUXURY CART DRAWER ─────────────────────────────────────────────
@@ -437,8 +441,44 @@ function CartItemRow({ item, onUpdateQty, onRemove }: CartItemRowProps) {
 }
 
 // ─── QUICK VIEW MODAL ─────────────────────────────────────────────────────────
-export function QuickViewModal({ product, onClose, onAddToCart, onWishlist, isWishlisted }: QuickViewModalProps) {
+export function QuickViewModal({ product, onClose, onAddToCart, onWishlist, isWishlisted, products = [], onNotify }: QuickViewModalProps) {
   if (!product) return null;
+
+  const handleShare = async () => {
+    const shareUrl = getProductShareUrl(product, products);
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: product.name,
+          text: `Check out ${product.name} on PherMono`,
+          url: shareUrl,
+        });
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+      }
+    }
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+      } else {
+        const input = document.createElement('textarea');
+        input.value = shareUrl;
+        input.setAttribute('readonly', '');
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.select();
+        if (!document.execCommand('copy')) throw new Error('Copy failed');
+        document.body.removeChild(input);
+      }
+      onNotify?.('Product link copied');
+    } catch (_) {
+      onNotify?.('Unable to copy product link');
+    }
+  };
 
   const marketP = product ? (typeof product.marketPrice === 'number' ? product.marketPrice : product.originalPrice) : undefined;
   const sellP = product ? (typeof product.sellingPrice === 'number' ? product.sellingPrice : 0) : 0;
@@ -490,12 +530,24 @@ export function QuickViewModal({ product, onClose, onAddToCart, onWishlist, isWi
                     {product.name}
                   </h3>
                 </div>
-                <button
-                  onClick={onClose}
-                  className="p-1.5 rounded-full hover:bg-stone-100 text-stone-400 hover:text-brand-black touch-target"
-                >
-                  <X size={20} />
-                </button>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={handleShare}
+                    className="p-1.5 rounded-full hover:bg-stone-100 text-stone-400 hover:text-brand-gold-dark touch-target"
+                    aria-label="Share product"
+                  >
+                    <Share2 size={18} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="p-1.5 rounded-full hover:bg-stone-100 text-stone-400 hover:text-brand-black touch-target"
+                    aria-label="Close quick view"
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
               </div>
 
               {/* Ratings removed per request (visual stars and rating text omitted) */}

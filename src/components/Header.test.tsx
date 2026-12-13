@@ -62,7 +62,7 @@ describe('Header Action Buttons', () => {
     expect(screen.getByLabelText('Favorite List')).toBeInTheDocument();
     expect(screen.getByLabelText('Bag')).toBeInTheDocument();
     expect(screen.getByLabelText('Track Orders')).toBeInTheDocument();
-    expect(screen.getByLabelText('Your Assistant')).toBeInTheDocument();
+    expect(screen.getByLabelText('Mimi')).toBeInTheDocument();
   });
 
   it('displays the cart count badge correctly', () => {
@@ -88,9 +88,9 @@ describe('Header Action Buttons', () => {
     expect(defaultProps.onTrackOpen).toHaveBeenCalledWith(true);
   });
 
-  it('triggers onAssistantOpen when Your Assistant button is clicked', () => {
+  it('triggers onAssistantOpen when Mimi button is clicked', () => {
     render(<Header {...defaultProps} />);
-    fireEvent.click(screen.getByLabelText('Your Assistant'));
+    fireEvent.click(screen.getByLabelText('Mimi'));
     expect(defaultProps.onAssistantOpen).toHaveBeenCalledTimes(1);
   });
 
@@ -111,7 +111,7 @@ describe('Header Action Buttons', () => {
     fireEvent.click(screen.getByLabelText('Favorite List'));
     fireEvent.click(screen.getByLabelText('Bag'));
     fireEvent.click(screen.getByLabelText('Track Orders'));
-    fireEvent.click(screen.getByLabelText('Your Assistant'));
+    fireEvent.click(screen.getByLabelText('Mimi'));
 
     expect(observed).toEqual([false, false, false, false]);
     expect(defaultProps.onWishlistOpen).toHaveBeenCalledTimes(1);
