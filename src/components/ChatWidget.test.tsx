@@ -385,6 +385,7 @@ describe("admin promotion commands", () => {
 
 describe("Groq key fallback retry rules", () => {
   it("retries on rate limits, timeouts, and network failures before giving up", () => {
+    expect(shouldRetryWithNextGroqKey(401)).toBe(true);
     expect(shouldRetryWithNextGroqKey(429)).toBe(true);
     expect(shouldRetryWithNextGroqKey(408)).toBe(true);
     expect(shouldRetryWithNextGroqKey(500)).toBe(true);
@@ -482,21 +483,27 @@ describe("Groq key rotation request flow", () => {
     expect(fetchMock).not.toHaveBeenCalledTimes(6);
   });
 
-  it("fails fast on 401 without cycling through all configured keys", async () => {
+  it("moves to the next key after a 401 invalid-key response", async () => {
     const fetchMock = global.fetch as jest.Mock;
-    fetchMock.mockResolvedValue({
-      ok: false,
-      status: 401,
-      text: async () => "Unauthorized",
-    });
+    fetchMock
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 401,
+        text: async () => JSON.stringify({ error: { message: "Invalid API Key", code: "invalid_api_key" } }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ choices: [{ message: { content: "Recovered with the next key" } }] }),
+      });
 
     render(React.createElement(ChatWidget, { mode: "page", products: [] }));
     fireEvent.change(screen.getByLabelText(/type your message/i), { target: { value: "unauthorized attempt" } });
     fireEvent.click(screen.getByRole("button", { name: /send message/i }));
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer test_key_1_dummy");
-    expect(screen.getAllByText(/Unauthorized/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Recovered with the next key/i)).toBeInTheDocument();
   });
 
   it("retries using the next key after a network failure", async () => {

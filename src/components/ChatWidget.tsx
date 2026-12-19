@@ -70,7 +70,7 @@ let groqKeyIndex = 0;
 
 export const shouldRetryWithNextGroqKey = (status?: number, error?: unknown): boolean => {
   if (typeof status === "number") {
-    return status === 408 || status === 429 || status >= 500;
+    return status === 401 || status === 408 || status === 429 || status >= 500;
   }
 
   if (error instanceof Error) {
@@ -2994,11 +2994,9 @@ export default function ChatWidget({ products = [], catalogLoading = false, cata
           continue;
         }
 
-        const maskedKey = apiKey ? `${apiKey.slice(0, 3)}...${apiKey.slice(-4)}` : "none";
         console.debug("[Groq fallback] trying API key", {
           attempt: attempt + 1,
           total: groqApiKeys.length,
-          activeKey: maskedKey,
         });
 
         try {
@@ -3021,7 +3019,7 @@ export default function ChatWidget({ products = [], catalogLoading = false, cata
             );
             console.warn("[Groq fallback] retrying next API key", {
               status: response.status,
-              activeKey: maskedKey,
+              attempt: attempt + 1,
             });
             continue;
           }
@@ -3058,7 +3056,7 @@ export default function ChatWidget({ products = [], catalogLoading = false, cata
           if (shouldRetryWithNextGroqKey(undefined, error)) {
             lastError = error instanceof Error ? error : new Error("Groq API request failed. Retrying with the next Groq key.");
             console.warn("[Groq fallback] retrying next API key after request error", {
-              activeKey: maskedKey,
+              attempt: attempt + 1,
               message: lastError.message,
             });
             continue;
